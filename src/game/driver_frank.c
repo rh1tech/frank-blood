@@ -227,6 +227,10 @@ static void prepare_step(void) {
     prep_ready = true;
 }
 
+/* Bench (console `snd`): the longest step of each kind, microseconds: core 1's
+ * loop also refills VGA's rows (DispHSTX), about 0.5 ms of slack */
+volatile uint32_t frank_mix_us_mv, frank_mix_us_opl, frank_mix_us_out;
+
 /* Core 1's idle loop: one step. Returns true if it did something. */
 bool driver_frank_service(void) {
     if (!Playing || !MixCallBack || out_hold || out_kind < 0) return false;
@@ -237,10 +241,16 @@ bool driver_frank_service(void) {
         return false;
     }
     if (!prep_ready) {
+        const bool mv = prep_opl < 0;
+        const uint32_t t0 = time_us_32();
         prepare_step();
+        const uint32_t dt = time_us_32() - t0;
+        if (mv) { if (dt > frank_mix_us_mv) frank_mix_us_mv = dt; }
+        else if (dt > frank_mix_us_opl) frank_mix_us_opl = dt;
         out_busy = false;
         return true;
     }
+    const uint32_t t_out = time_us_32();
     if (frank_audio_free() < 64) {
         out_busy = false;
         return false;
@@ -279,6 +289,8 @@ bool driver_frank_service(void) {
         mix_pos += step;
     }
     if (k) frank_audio_write(out, (unsigned)k);
+    const uint32_t dt = time_us_32() - t_out;
+    if (dt > frank_mix_us_out) frank_mix_us_out = dt;
     out_busy = false;
     return true;
 }

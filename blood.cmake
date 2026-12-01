@@ -77,7 +77,7 @@ target_include_directories(opl PRIVATE
     ${REPO_ROOT}/third_party/apogee_opl ${REPO_ROOT}/third_party/emu8950
     ${NB}/jfaudiolib/src ${REPO_ROOT}/src/game)
 target_compile_definitions(opl PRIVATE
-    USE_EMU8950_OPL=1 EMU8950_NO_TIMER=1 EMU8950_NO_RATECONV=1 EMU8950_SLOT_RENDER=0)
+    USE_EMU8950_OPL=1 EMU8950_STATIC_INSTANCE=1 EMU8950_NO_TIMER=1 EMU8950_NO_RATECONV=1 EMU8950_SLOT_RENDER=0)
 target_compile_options(opl PRIVATE -O2 -Wno-unused -Wno-sign-compare)
 target_link_libraries(opl PUBLIC pico_stdlib)
 target_link_libraries(blood PUBLIC opl)

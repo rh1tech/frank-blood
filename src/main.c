@@ -304,6 +304,10 @@ static void cmd_snd(int argc, char **argv) {
     printf("sound: %s, %lu frames played, %u free in the ring\n", frank_audio_name(),
            (unsigned long)frank_audio_consumed(), frank_audio_free());
     printf("scanout: %s, %lu frames\n", frank_video_backend(), (unsigned long)display_frames());
+    extern volatile uint32_t frank_mix_us_mv, frank_mix_us_opl, frank_mix_us_out;
+    printf("mixer steps, longest: MultiVoc %lu us, music %lu us, out %lu us\n", (unsigned long)frank_mix_us_mv,
+           (unsigned long)frank_mix_us_opl, (unsigned long)frank_mix_us_out);
+    frank_mix_us_mv = frank_mix_us_opl = frank_mix_us_out = 0;
 }
 
 static void cmd_mix(int argc, char **argv) {

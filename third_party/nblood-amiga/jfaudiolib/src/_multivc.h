@@ -89,9 +89,11 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #endif
 //#define SILENCE_16BIT_PAS 0
 
-#define MixBufferSize     256
+/* frank-blood: 32, not 256: the board's mixer runs on core 1 between VGA's
+ * row refills (about 0.5 ms of slack), one division at a time */
+#define MixBufferSize     32
 
-#define NumberOfBuffers   16
+#define NumberOfBuffers   128  /* frank-blood: as many more: the same 4096 samples */
 #define TotalBufferSize   ( MixBufferSize * NumberOfBuffers )
 
 #define PI                3.1415926536

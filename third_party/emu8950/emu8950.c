@@ -1234,9 +1234,19 @@ OPL *OPL_new(uint32_t clk, uint32_t rate) {
         initializeTables();
     }
 
+#if EMU8950_STATIC_INSTANCE
+    /* frank-duke: one chip, in SRAM: the heap is in PSRAM, and core 1 reads
+     * and writes every slot's state for each of its ~50,000 samples a second
+     * through the XIP cache core 0's textures use (the music cost the game
+     * about 9% of its frame rate) */
+    static OPL static_opl;
+    opl = &static_opl;
+    memset(opl, 0, sizeof(*opl));
+#else
     opl = (OPL *) calloc(sizeof(OPL), 1);
     if (opl == NULL)
         return NULL;
+#endif
 
     opl->clk = clk;
     opl->rate = rate;
@@ -1265,7 +1275,9 @@ void OPL_delete(OPL *opl) {
         opl->conv = NULL;
     }
 #endif
+#if !EMU8950_STATIC_INSTANCE
     free(opl);
+#endif
 }
 
 static void reset_rate_conversion_params(OPL *opl) {
