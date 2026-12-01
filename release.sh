@@ -13,10 +13,12 @@
 #   --publish  also tag vVERSION, push the tag and create a GitHub release
 #              with the UF2s (gh CLI); without it the files stay in release/
 #
-# Output: release/core2_frank-blood_A_BB.uf2 (FRANK Core 2, the master chip)
-#         release/m2_frank-blood_A_BB.uf2    (Murmulator / FRANK M2)
-# Both: 504 MHz CPU, flash 100.8 MHz; PSRAM 126 MHz (Core 2) or 168 MHz (M2);
-# the PSRAM chip select (GPIO 47 on an RP2350B, 8 on an RP2350A) is detected.
+# Output: release/<board>_frank-blood_<output>_<MHz>_A_BB.uf2, every
+# variant of tools/release_matrix.sh (frank-idtech1's boards and outputs:
+# M1 M2 NA NB FZ FN Z0 PC TW AF OL on HDMI, VGA on M1/M2/PC, composite on
+# M2; overclocked and not). All on frank-sdk, the USB port a
+# keyboard/mouse/gamepad host. The M2 HDMI build runs on hardware; the others
+# are built, not run.
 # No game data is included: the player copies Blood 1.21 to /blood on the SD
 # card (tools/pack_data.py makes a ZIP of the files needed).
 #
@@ -32,11 +34,8 @@ YELLOW='\033[1;33m'
 CYAN='\033[0;36m'
 NC='\033[0m'
 
-# Build matrix: "FRANK_BOARD:prefix"
-BUILD_MATRIX=(
-    "CORE2:core2_"
-    "M2:m2_"
-)
+# Build matrix: tools/release_matrix.sh
+source "$SCRIPT_DIR/tools/release_matrix.sh"
 
 PUBLISH=0
 ARGS=()
@@ -68,7 +67,7 @@ fi
 echo ""
 echo -e "${CYAN}frank-blood release builder${NC}"
 echo -e "Last version: ${YELLOW}${LAST_MAJOR}.$(printf '%02d' $LAST_MINOR)${NC}"
-echo -e "Variants:     ${CYAN}${#BUILD_MATRIX[@]}${NC} (Core 2, M2)"
+echo -e "Variants:     ${CYAN}${#BLOOD_CONFIGS[@]}${NC} (tools/release_matrix.sh)"
 echo ""
 
 DEFAULT_VERSION="${NEXT_MAJOR}.$(printf '%02d' $NEXT_MINOR)"
@@ -99,35 +98,34 @@ echo -e "${GREEN}Building release version: ${VERSION_DOT}${NC}"
 echo "$MAJOR $MINOR" > "$VERSION_FILE"
 
 RELEASE_DIR="$SCRIPT_DIR/release"
+rm -rf "$RELEASE_DIR"
 mkdir -p "$RELEASE_DIR"
-BUILD_DIR="$SCRIPT_DIR/build/release"
 
 SUCCEEDED=()
 FAILED=()
-for ENTRY in "${BUILD_MATRIX[@]}"; do
-    IFS=':' read -r BOARD PREFIX <<< "$ENTRY"
-    OUTPUT_NAME="${PREFIX}frank-blood_${VERSION}.uf2"
+for CONFIG in "${BLOOD_CONFIGS[@]}"; do
+    read -r BOARD OUT OC BE <<< "$CONFIG"
+    ARGS=(-DFRANK_VIDEO_OUT="$OUT" -DBLOOD_OVERCLOCK="$OC")
+    [[ -n "$BE" ]] && ARGS+=(-DFRANK_VGA_BACKEND="$BE")
     echo ""
-    echo -e "${CYAN}Building: $OUTPUT_NAME${NC}"
-    rm -rf "$BUILD_DIR"
-    mkdir -p "$BUILD_DIR"
-    if cmake -S master -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DFRANK_BOARD="$BOARD" > "$BUILD_DIR/../release-cmake.log" 2>&1 &&
-       cmake --build "$BUILD_DIR" > "$BUILD_DIR/../release-build.log" 2>&1 &&
-       [[ -f "$BUILD_DIR/frank-blood-master.uf2" ]]; then
-        cp "$BUILD_DIR/frank-blood-master.uf2" "$RELEASE_DIR/$OUTPUT_NAME"
+    echo -e "${CYAN}Building: $CONFIG${NC}"
+    # build.sh: a fresh configure in its own directory per variant
+    R=$(./build.sh "$BOARD" "${ARGS[@]}" 2>&1 | tail -1)
+    UF2=${R%%:*}
+    if [[ "$R" == *.uf2:* && -f "$UF2" ]]; then
+        OUTPUT_NAME="$(basename "${UF2%.uf2}")_${VERSION}.uf2"
+        cp "$UF2" "$RELEASE_DIR/$OUTPUT_NAME"
         echo -e "  ${GREEN}ok${NC} -> release/$OUTPUT_NAME"
         SUCCEEDED+=("$OUTPUT_NAME")
     else
-        echo -e "  ${RED}failed${NC} (see build/release-*.log)"
-        FAILED+=("$BOARD")
+        echo -e "  ${RED}failed${NC}: $R"
+        FAILED+=("$CONFIG")
     fi
 done
-[[ ${#FAILED[@]} -eq 0 ]] && rm -rf "$BUILD_DIR"
 
 echo ""
 for FNAME in "${SUCCEEDED[@]}"; do
-    ls -la "$RELEASE_DIR/$FNAME" | awk '{printf "  %-40s (%s bytes)\n", $9, $5}'
+    ls -la "$RELEASE_DIR/$FNAME" | awk '{printf "  %-60s (%s bytes)\n", $9, $5}'
 done
 echo -e "Version: ${CYAN}${VERSION_DOT}${NC}"
 if [[ ${#FAILED[@]} -gt 0 ]]; then
@@ -139,17 +137,32 @@ if [[ $PUBLISH -eq 1 ]]; then
     TAG="v${VERSION_DOT}"
     NOTES="$RELEASE_DIR/notes_${VERSION}.md"
     cat > "$NOTES" <<NOTES_EOF
-Blood (Monolith, 1997) for the FRANK Core 2 and the Murmulator / FRANK M2 (RP2350, 8 MB PSRAM, HDMI, I2S sound, USB keyboard, mouse and gamepad).
+Blood (Monolith, 1997) on one RP2350 with 8 MB of PSRAM: HDMI, VGA or composite video, sound on HDMI or the board's DAC, OPL music, USB keyboard, mouse and gamepad, the F12 settings in the game's own look. Built on [frank-sdk](https://github.com/rh1tech/frank-sdk).
+
+**Firmware**
+
+\`<board>_frank-blood_<output>_<MHz>_${VERSION}.uf2\`: the output is \`hdmi\`, \`vga\` (HSTX), \`vgapio\` (VGA on PIO) or \`composite\`; 504 MHz is overclocked, 378 (or 252) is not, for a board that does not take 504.
+
+| Board | |
+|---|---|
+| \`m2\` | Murmulator 2.0 / FRANK M2 (HDMI, VGA, composite) |
+| \`m1\` | Murmulator 1.x + Pico 2 (HDMI, VGA) |
+| \`na\`, \`nb\` | FRANK Next rev A, rev B (the master chip) |
+| \`fz\` | FRANK Z0 |
+| \`fn\` | FRANK Nano |
+| \`z0\` | Waveshare RP2350-PiZero |
+| \`pc\` | Olimex PICO-PC + Pico 2 with PSRAM (HDMI, VGA) |
+| \`tw\` | UKTailwind Pico Computer 3 |
+| \`af\` | Adafruit Fruit Jam |
+| \`ol\` | Olimex RP2350pc |
+
+Every board needs 8 MB of PSRAM. The M2 HDMI build is tested on hardware; the others are built, not run yet.
 
 **Install**
 
-1. Pick the firmware for your board: \`${SUCCEEDED[0]}\` (FRANK Core 2, flash the master chip)
-   or \`${SUCCEEDED[1]}\` (M2). Hold BOOTSEL, plug the board in and copy it to the RP2350
-   drive (or \`picotool load -f FILE.uf2\`).
-2. Copy the Blood 1.21 / One Unit Whole Blood data to \`/blood\` on the SD card (FAT32 or
-   exFAT): BLOOD.RFF, SOUNDS.RFF, GUI.RFF, BLOOD.INI, SURFACE.DAT, VOXEL.DAT,
-   TILES000-017.ART (TABLES.DAT and the BLOOD00x.DEM demos optional).
-3. Start the board.
+1. Hold BOOTSEL, plug the board in and copy the firmware for your board and output to the RP2350 drive (or \`picotool load -f FILE.uf2\`).
+2. Copy the Blood 1.21 / One Unit Whole Blood data to \`/blood\` on the SD card (FAT32 or exFAT): BLOOD.RFF, SOUNDS.RFF, GUI.RFF, BLOOD.INI, SURFACE.DAT, VOXEL.DAT, TILES000-017.ART (TABLES.DAT and the BLOOD00x.DEM demos optional).
+3. Start the board. F12 (or a gamepad's Select+Start) opens the settings.
 
 No game data is included.
 NOTES_EOF
