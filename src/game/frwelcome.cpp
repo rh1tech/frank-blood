@@ -111,9 +111,14 @@ extern "C" void frank_welcome_game(void) {
         rgb[i * 3 + 1] = baseDAC[i].green;
         rgb[i * 3 + 2] = baseDAC[i].blue;
     }
-    shell_game_art(redraw);
+    /* black first (in either palette), then the game's palette, then the
+     * picture: else it shows a frame in the shell's colours */
+    memset(display_front(), 0, W * H);
     display_set_palette(rgb, 0, 256);
     display_palette_sync();
+    const uint32_t f0 = display_frames();   /* shown from the next vertical blank */
+    while (display_frames() - f0 < 2) tight_loop_contents();
+    shell_game_art(redraw);
     shown_us = time_us_32();
 }
 
