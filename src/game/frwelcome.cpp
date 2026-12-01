@@ -5,8 +5,8 @@
  * BLOOD on the title plate every menu of the game has (tile 2038, the big
  * font), the version, the boot log and the board in the game's small menu
  * font over a band of the picture darkened with the game's shade table.
- * Before that, and on the error screens, the shell draws its own (shell.c):
- * the game's art is on the card and not read yet.
+ * Before that, and on the error screens, the shell shows only its log
+ * (shell.c): the game's art is on the card and not read yet.
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include "pico/stdlib.h"
+#include "frank/platform.h"
 #include "hardware/clocks.h"
 #include "hardware/structs/qmi.h"
 
@@ -46,7 +47,7 @@ extern "C" {
 #define LOG_ROWS 6
 #define FOOT_Y 170
 
-#define WELCOME_MS 3000
+#define WELCOME_MS 6000
 static uint32_t shown_us;
 
 static void shade_rect(uint8_t *fb, int x0, int y0, int x1, int y1, int shade) {
@@ -120,6 +121,6 @@ extern "C" void frank_welcome_game(void) {
  * shell's own screen before it only checks the card and the data) */
 extern "C" void frank_welcome_hold(void) {
     if (!shell_art) return;
-    while (time_us_32() - shown_us < WELCOME_MS * 1000u) tight_loop_contents();
+    while (time_us_32() - shown_us < WELCOME_MS * 1000u) frank_watchdog_feed();
     shell_game_art_end();
 }

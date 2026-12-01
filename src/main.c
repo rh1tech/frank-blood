@@ -783,7 +783,7 @@ int main(void) {
     load_frank_cfg();
     settings_apply();   /* the F12 menu's sound settings: the output opens here, on core 0 */
     shell_highlight("Starting Blood...\n");
-    shell_end(0);   /* the welcome in the game's art (frwelcome.cpp) stays up its 3 s */
+    shell_end(0);   /* the welcome in the game's art (frwelcome.cpp) stays up its 6 s */
 
     /* the game's command line: frank.cfg's args= words after the defaults */
     static const char *argv[16] = { "blood" };

@@ -1,5 +1,6 @@
 /*
- * frank-blood — the boot shell: welcome and error screens (shell.c).
+ * frank-blood — the boot shell: the boot log and the error screens
+ * (shell.c), then the welcome in the game's art (frwelcome.cpp).
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -28,14 +29,14 @@ void shell_game_art_end(void);
 int shell_art_lines(const char **out, int max);
 
 void shell_welcome(void);
-/* An error screen: `title` in a red bar, `hint` in the footer. */
+/* An error screen: `title` in a red bar, `hint` at the bottom. */
 void shell_error(const char *title, const char *hint);
 /* Keep the welcome up at least min_ms since it was drawn. */
 void shell_end(unsigned min_ms);
 /* The game's first frame: drop the shell, show `game_rgb` (may be NULL). */
 void shell_release(const uint8_t *game_rgb);
 
-/* Lines into the panel's log (and the UART). */
+/* Lines into the log (and the UART). */
 void shell_printf(const char *fmt, ...);
 void shell_highlight(const char *fmt, ...);
 void shell_errorf(const char *fmt, ...);
