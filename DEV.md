@@ -45,6 +45,22 @@ probe (UART0 and SWD) in `bench.conf`'s `MASTER_PROBE`; the bench build is
 `./build.sh M2 -DFRANK_CONSOLE=uart` (`build/m2-uart`, `tools/flash.sh`'s
 default). Run on hardware: M2 with HDMI.
 
+## The welcome screen
+
+Two parts. Until the game has loaded its palette, tiles and fonts the shell
+draws its own (`shell.c`: the card and data checks, the error screens):
+the game's art is on the card and not read yet. From `blood.cpp`'s
+`viewInit` on, `src/game/frwelcome.cpp` draws it in the game's art: the
+loading screen (`kLoadScreen`), the title plate 2038 with BLOOD in the big
+font, the version, the log and the board in the small font. It calls the
+engine's `setgamemode` for 320x200 itself (the game's own call later finds
+it set), shows the game's palette from `baseDAC` (made with `scrSetGamma`
+first: until the game sets its mode it is zero, and the faded copy is
+black), and while it is up the game's own frames are not shown (`showframe`
+returns: the game shows black ones while it sets up) and its palette
+changes are held. It stays 3 s (`frank_welcome_hold`, before the logos),
+then the game's next frame takes the screen.
+
 ## The settings menu (F12)
 
 `src/game/frmenu.cpp` (the window, in the game library: the game's art and

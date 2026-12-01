@@ -35,7 +35,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "blood.h"
 #ifdef FRANK_BOARD
 #include <malloc.h>
-extern "C" unsigned int frank_heap_free(void);   /* main.c: what malloc can still give (frank-sdk's heap) */
+extern "C" unsigned int frank_heap_free(void);
+extern "C" void frank_welcome_game(void);   /* frwelcome.cpp */
+extern "C" void frank_welcome_hold(void);   /* main.c: what malloc can still give (frank-sdk's heap) */
 extern "C" void frank_resource_purge_all(void);
 #endif
 #include "choke.h"
@@ -2458,6 +2460,9 @@ int app_main(int argc, char const * const * argv)
     trigInit(gSysRes);
     initprintf("Initializing view subsystem\n");
     viewInit();
+#ifdef FRANK_BOARD
+    frank_welcome_game();   /* frank-blood: the welcome screen in the game's art from here on */
+#endif
     initprintf("Initializing dynamic fire\n");
     FireInit();
     initprintf("Initializing weapon animations\n");
@@ -2526,6 +2531,9 @@ int app_main(int argc, char const * const * argv)
     OSD_Exec("autoexec.cfg");
 #endif
 
+#ifdef FRANK_BOARD
+    frank_welcome_hold();   /* frank-blood: the welcome stays up its time before the logos */
+#endif
     if (!bQuickStart)
         credLogosDos();
     scrSetDac();

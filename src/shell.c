@@ -1,8 +1,13 @@
 /*
- * frank-blood — the boot shell: a welcome screen (the boot log in a riveted
- * panel, blood dripping down the margins around it) and the error screens
- * (no SD card, missing game data, a fatal game error), drawn into the frame
- * on screen with their own palette until the game shows its first frame.
+ * frank-blood — the boot shell, in the look of the game's menus: a band of
+ * blood across the top with drops hanging from it and running down the
+ * margins, BLOOD in thin light capitals on a grey bevelled plate (as the
+ * game's title plate, tile 2038), the boot log in a dark panel framed in
+ * blood red (as the settings window's panes); and the error screens (no SD
+ * card, missing game data, a fatal game error). Drawn into the frame on
+ * screen with their own palette until the game shows its first frame: the
+ * game's own art is on the card and not read yet, so all of it is drawn
+ * here.
  *
  * Copyright (c) 2026 Mikhail Matveev <xtreme@rh1.tech>
  * SPDX-License-Identifier: GPL-2.0-or-later
@@ -55,22 +60,35 @@ enum {
     C_DRIP2,
     C_DRIP3,
     C_SHADOW,
+    C_PLATE,     /* the title plate: face, light and dark bevel */
+    C_PLATE_LT,
+    C_PLATE_DK,
+    C_EDGE,      /* the panel's blood-red edge */
+    C_EDGE_DK,
+    C_BAND0,     /* the band of blood: top to bottom */
+    C_BAND1,
+    C_BAND2,
     C_TITLE,     /* TITLE_ROWS rows of gradient */
 };
-#define TITLE_ROWS 32
+#define TITLE_ROWS 20
 
 /* layout (320x200) */
-#define PX0 20
-#define PY0 6
-#define PX1 (W - 20)
-#define PY1 (H - 6)
-#define BEVEL 4
-#define TX0 (PX0 + BEVEL + 6)
-#define TX1 (PX1 - BEVEL - 6)
-#define TITLE_Y (PY0 + BEVEL + 4)
-#define SUB_Y (TITLE_Y + TITLE_ROWS + 6)
-#define SEP1_Y (SUB_Y + 21)
-#define FOOT_Y (PY1 - BEVEL - 4 - 30)
+#define BAND_H 4         /* the band of blood across the top */
+#define PLATE_X0 98      /* the title plate */
+#define PLATE_X1 (W - 98)
+#define PLATE_Y0 9
+#define PLATE_Y1 36
+#define TITLE_Y (PLATE_Y0 + 4)
+#define SUB_Y (PLATE_Y1 + 5)
+#define PX0 18           /* the panel */
+#define PY0 (SUB_Y + 21)
+#define PX1 (W - 18)
+#define PY1 (H - 4)
+#define BEVEL 3
+#define TX0 (PX0 + BEVEL + 5)
+#define TX1 (PX1 - BEVEL - 5)
+#define SEP1_Y (PY0 + BEVEL + 1)
+#define FOOT_Y (PY1 - BEVEL - 3 - 30)
 #define SEP2_Y (FOOT_Y - 5)
 #define LOG_COLS ((TX1 - TX0) / 6)
 
@@ -78,6 +96,12 @@ static uint8_t *scr;
 static int log_y0, log_rows, log_col, log_row;
 static uint32_t shown_us;
 bool shell_active;
+bool shell_art;
+static void (*art_redraw)(void);
+#define ART_LINES 8
+#define ART_COLS 52
+static char art_lines[ART_LINES][ART_COLS + 1];
+static int art_n;   /* lines so far, ever */
 
 /* ---- Drips (core 1, in the frame callback) ---- */
 
@@ -101,13 +125,13 @@ static uint32_t __not_in_flash_func(drip_rand)(void) {
     return drip_seed;
 }
 
-/* A new drip: in the left or right margin, starting at the top. */
+/* A new drip: in the left or right margin, from under the band. */
 static void __not_in_flash_func(drip_spawn)(drip_t *d) {
     const uint32_t r = drip_rand();
     const int margin = PX0 - 4;
     const int x = 2 + (int)(r % (uint32_t)margin);
     d->x = (int16_t)((r & 0x100) ? x : W - 1 - x);
-    d->y = (int16_t)(-(int)((r >> 12) % 40) * 4);
+    d->y = (int16_t)((BAND_H - (int)((r >> 12) % 40)) * 4);
     d->speed = (uint8_t)(2 + (r >> 20) % 6);
     d->wait = (uint8_t)((r >> 24) % 50);
 }
@@ -176,15 +200,22 @@ static void palette(void) {
         176, 12, 6,
         236, 40, 24,
         6, 2, 2,        /* title shadow */
+        92, 90, 94,     /* the plate */
+        168, 166, 172,
+        34, 33, 36,
+        168, 16, 8,     /* the panel's edge */
+        56, 4, 0,
+        200, 20, 10,    /* the band of blood */
+        150, 8, 4,
+        96, 2, 0,
     };
     memset(pal_rgb, 0, sizeof(pal_rgb));
     memcpy(pal_rgb, base, sizeof(base));
-    /* the title: bright red down to deep maroon */
+    /* the title: white at the top to the game's light grey */
     for (int i = 0; i < TITLE_ROWS; i++) {
         uint8_t *p = pal_rgb + (C_TITLE + i) * 3;
-        p[0] = (uint8_t)(250 - i * 4);
-        p[1] = (uint8_t)(i < 6 ? 60 - i * 8 : 10);
-        p[2] = (uint8_t)(i < 6 ? 40 - i * 6 : 8);
+        p[0] = p[1] = (uint8_t)(255 - i * 4);
+        p[2] = (uint8_t)(255 - i * 3);
     }
     display_set_palette(pal_rgb, 0, 256);
     display_palette_sync();   /* the screen is drawn without a present */
@@ -207,35 +238,75 @@ static void text_center(int y, const char *s, uint8_t c) {
     text((W - 6 * (int)strlen(s)) / 2, y, s, c);
 }
 
-/* The title, the font scaled 4x: a shadow, the gradient by row, and a few
- * drops running off the bottom of the letters. */
-static void title(const char *s) {
-    const int scale = 4, n = (int)strlen(s);
-    const int x0 = (W - n * 6 * scale) / 2;
+/* BLOOD in thin capitals (the game's title font: light, upright, a stroke
+ * of two pixels), 13x19 each, drawn for this screen */
+#define DECO_W 13
+#define DECO_H 19
+static const char *const deco_B[DECO_H] = {
+    "#########....", "##########...", "##......###..", "##.......##..", "##.......##..",
+    "##.......##..", "##......###..", "#########....", "##########...", "##......####.",
+    "##.......###.", "##........##.", "##........##.", "##........##.", "##........##.",
+    "##.......###.", "##......####.", "###########..", "##########...",
+};
+static const char *const deco_L[DECO_H] = {
+    "##...........", "##...........", "##...........", "##...........", "##...........",
+    "##...........", "##...........", "##...........", "##...........", "##...........",
+    "##...........", "##...........", "##...........", "##...........", "##...........",
+    "##...........", "##...........", "###########..", "###########..",
+};
+static const char *const deco_O[DECO_H] = {
+    "...#######...", "..#########..", ".###.....###.", "###.......###", "##.........##",
+    "##.........##", "##.........##", "##.........##", "##.........##", "##.........##",
+    "##.........##", "##.........##", "##.........##", "##.........##", "##.........##",
+    "###.......###", ".###.....###.", "..#########..", "...#######...",
+};
+static const char *const deco_D[DECO_H] = {
+    "########.....", "#########....", "##.....###...", "##......###..", "##.......##..",
+    "##........##.", "##........##.", "##........##.", "##........##.", "##........##.",
+    "##........##.", "##........##.", "##........##.", "##........##.", "##.......##..",
+    "##......###..", "##.....###...", "#########....", "########.....",
+};
+
+static void title(void) {
+    static const char *const *const word[5] = { deco_B, deco_L, deco_O, deco_O, deco_D };
+    const int gap = 5, w = 5 * DECO_W + 4 * gap;
+    const int x0 = (W - w) / 2;
     for (int pass = 0; pass < 2; pass++)
-        for (int i = 0; i < n; i++) {
-            const uint8_t *g = font6x8[(unsigned char)s[i] - 32];
-            for (int r = 0; r < 8; r++)
-                for (int k = 0; k < 6; k++) {
-                    if (!(g[r] & (0x80 >> k))) continue;
-                    const int x = x0 + (i * 6 + k) * scale + (pass ? 0 : 2);
-                    const int y = TITLE_Y + r * scale + (pass ? 0 : 2);
-                    for (int dy = 0; dy < scale; dy++)
-                        memset(scr + (y + dy) * W + x, pass ? C_TITLE + r * scale + dy : C_SHADOW,
-                               (size_t)scale);
+        for (int i = 0; i < 5; i++)
+            for (int r = 0; r < DECO_H; r++)
+                for (int k = 0; k < DECO_W; k++) {
+                    if (word[i][r][k] != '#') continue;
+                    const int x = x0 + i * (DECO_W + gap) + k + (pass ? 0 : 1);
+                    const int y = TITLE_Y + r + (pass ? 0 : 1);
+                    scr[y * W + x] = pass ? (uint8_t)(C_TITLE + r) : C_SHADOW;
                 }
-            /* drops under the lowest row of the glyph */
-            for (int k = 0; k < 6; k++) {
-                if (!(g[6] & (0x80 >> k)) || ((i * 7 + k * 3) % 5)) continue;
-                const int x = x0 + (i * 6 + k) * scale + 1;
-                const int len = 2 + (i * 5 + k * 11) % 6;
-                for (int dy = 0; dy < len; dy++) {
-                    const int y = TITLE_Y + 7 * scale + scale + dy;
-                    scr[y * W + x] = C_TITLE + TITLE_ROWS - 1;
-                    scr[y * W + x + 1] = dy < len - 1 ? C_TITLE + TITLE_ROWS - 1 : C_DRIP1;
-                }
-            }
-        }
+}
+
+/* the game's title plate: grey stone, bevelled, outlined in black */
+static void plate(void) {
+    fill(PLATE_X0 - 1, PLATE_Y0 - 1, PLATE_X1 + 1, PLATE_Y1 + 1, C_SHADOW);
+    fill(PLATE_X0, PLATE_Y0, PLATE_X1, PLATE_Y1, C_PLATE);
+    fill(PLATE_X0, PLATE_Y0, PLATE_X1, PLATE_Y0 + 2, C_PLATE_LT);
+    fill(PLATE_X0, PLATE_Y0, PLATE_X0 + 2, PLATE_Y1, C_PLATE_LT);
+    fill(PLATE_X0, PLATE_Y1 - 2, PLATE_X1, PLATE_Y1, C_PLATE_DK);
+    fill(PLATE_X1 - 2, PLATE_Y0, PLATE_X1, PLATE_Y1, C_PLATE_DK);
+    fill(PLATE_X0 + 3, PLATE_Y0 + 3, PLATE_X1 - 3, PLATE_Y1 - 3, C_SHADOW);   /* the title's ground */
+}
+
+/* the band of blood across the top, drops hanging from its edge */
+static void band(void) {
+    fill(0, 0, W, 1, C_BAND0);
+    fill(0, 1, W, 3, C_BAND1);
+    fill(0, 3, W, BAND_H, C_BAND2);
+    uint32_t seed = 0x9e3779b9u;
+    for (int x = 0; x < W;) {
+        seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5;
+        const int w = 1 + (int)(seed & 1), len = 1 + (int)((seed >> 4) % 9);
+        for (int k = 0; k < w && x + k < W; k++)
+            for (int y = 0; y < len; y++)
+                scr[(BAND_H + y) * W + x + k] = y + 1 < len ? C_BAND2 : C_DRIP3;
+        x += 4 + (int)((seed >> 12) % 14);
+    }
 }
 
 static void separator(int y) {
@@ -243,25 +314,15 @@ static void separator(int y) {
     fill(TX0, y + 1, TX1, y + 2, C_BEVEL);
 }
 
-static void rivet(int x, int y) {
-    fill(x, y, x + 3, y + 3, C_BEVEL_DK);
-    scr[y * W + x] = C_BEVEL_LT;
-    scr[y * W + x + 1] = C_BEVEL_LT;
-    scr[(y + 1) * W + x] = C_BEVEL_LT;
-}
-
+/* the panel: dark, a blood-red edge with a dark one inside */
 static void panel(void) {
-    fill(PX0, PY0, PX1, PY1, C_BEVEL);
-    fill(PX0, PY0, PX1, PY0 + 1, C_BEVEL_LT);
-    fill(PX0, PY0, PX0 + 1, PY1, C_BEVEL_LT);
-    fill(PX0, PY1 - 1, PX1, PY1, C_BEVEL_DK);
-    fill(PX1 - 1, PY0, PX1, PY1, C_BEVEL_DK);
-    fill(PX0 + BEVEL - 1, PY0 + BEVEL - 1, PX1 - BEVEL + 1, PY1 - BEVEL + 1, C_BEVEL_DK);
-    fill(PX0 + BEVEL, PY0 + BEVEL, PX1 - BEVEL, PY1 - BEVEL, C_PANEL);
-    rivet(PX0 + BEVEL + 2, PY0 + BEVEL + 2);
-    rivet(PX1 - BEVEL - 5, PY0 + BEVEL + 2);
-    rivet(PX0 + BEVEL + 2, PY1 - BEVEL - 5);
-    rivet(PX1 - BEVEL - 5, PY1 - BEVEL - 5);
+    fill(PX0, PY0, PX1, PY1, C_PANEL);
+    fill(PX0, PY0, PX1, PY0 + 1, C_EDGE);
+    fill(PX0, PY1 - 1, PX1, PY1, C_EDGE);
+    fill(PX0, PY0, PX0 + 1, PY1, C_EDGE);
+    fill(PX1 - 1, PY0, PX1, PY1, C_EDGE);
+    fill(PX0 + 1, PY0 + 1, PX1 - 1, PY0 + 2, C_EDGE_DK);
+    fill(PX0 + 1, PY0 + 1, PX0 + 2, PY1 - 1, C_EDGE_DK);
 }
 
 static void footer(const char *hint) {
@@ -283,16 +344,19 @@ static void footer(const char *hint) {
 /* The whole screen; with an error, a red title bar over the log. */
 static void screen(const char *error, const char *hint) {
     drips_stop();
+    art_redraw = NULL;   /* the shell's own look again (an error screen) */
+    shell_art = false;
     scr = display_front();
     memset(scr, C_BG, W * H);
     palette();
-    panel();
-    title("BLOOD");
+    band();
+    plate();
+    title();
     text_center(SUB_Y, "for RP2350  -  frank-blood " FRANK_BLOOD_VERSION, C_TEXT);
     text_center(SUB_Y + 10, "Blood (c) 1997 Monolith Productions", C_DIM);
-    separator(SEP1_Y);
+    panel();
     separator(SEP2_Y);
-    log_y0 = SEP1_Y + 6;
+    log_y0 = SEP1_Y + 3;
     if (error) {
         fill(TX0, log_y0, TX1, log_y0 + 12, C_ERRBAR);
         fill(TX0, log_y0, TX1, log_y0 + 1, C_ERR);
@@ -324,6 +388,8 @@ void shell_release(const uint8_t *game_rgb) {
     if (!shell_active) return;
     drips_stop();
     scr = NULL;
+    art_redraw = NULL;
+    shell_art = false;
     shell_active = false;
     if (game_rgb) display_set_palette(game_rgb, 0, 256);
 }
@@ -356,7 +422,50 @@ static void log_putc(char ch, uint8_t c) {
     log_col++;
 }
 
+/* the game-art welcome's log: whole lines, wrapped at ART_COLS */
+static void art_text(const char *buf) {
+    static int col;
+    for (const char *p = buf; *p; p++) {
+        char *l = art_lines[art_n % ART_LINES];
+        if (*p == '\n' || col >= ART_COLS) {
+            art_n++;
+            col = 0;
+            art_lines[art_n % ART_LINES][0] = 0;
+            if (*p == '\n') continue;
+            l = art_lines[art_n % ART_LINES];
+        }
+        if (*p == '\r') continue;
+        l[col++] = *p;
+        l[col] = 0;
+    }
+    art_redraw();
+}
+
+int shell_art_lines(const char **out, int max) {
+    const int last = art_lines[art_n % ART_LINES][0] ? art_n : art_n - 1;   /* the line being written counts */
+    int n = 0;
+    for (int i = last - max + 1; i <= last; i++)
+        if (i >= 0 && i > art_n - ART_LINES) out[n++] = art_lines[i % ART_LINES];
+    return n;
+}
+
+void shell_game_art_end(void) {
+    art_redraw = NULL;
+    shell_art = false;   /* the game's next frame releases the shell (shell_release) */
+}
+
+void shell_game_art(void (*redraw)(void)) {
+    if (!shell_active) return;
+    drips_stop();
+    art_n = 0;
+    memset(art_lines, 0, sizeof(art_lines));
+    art_redraw = redraw;
+    shell_art = true;
+    redraw();
+}
+
 static void log_text(uint8_t c, const char *buf) {
+    if (art_redraw) { art_text(buf); return; }
     if (!scr) return;
     for (const char *s = buf; *s;) {     /* word wrap */
         if (*s != ' ' && *s != '\n' && *s != '\r') {

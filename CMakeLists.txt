@@ -126,6 +126,8 @@ set(FRANK_DEFINITIONS
     FRANK_SRAM_SMALL=0     # every allocation in PSRAM: the SRAM is the renderer's
     FRANK_CPU_MHZ=${BLOOD_CPU_MHZ} FRANK_VREG=${BLOOD_VREG})
 include(${CMAKE_CURRENT_LIST_DIR}/blood.cmake)
+# the welcome in the game's art (frwelcome.cpp) shows the version and the board
+target_compile_definitions(blood PRIVATE FRANK_BLOOD_VERSION="${FRANK_VERSION}" FRANK_BOARD_ID="${FRANK_BOARD}")
 
 # The sound ring (frank-sdk, frames, a power of two): 82 ms at 49.7 kHz. The
 # SDIO (the Next, the Fruit Jam), PIO-USB, VGA and composite take SRAM of

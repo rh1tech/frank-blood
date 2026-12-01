@@ -35,6 +35,7 @@ add_library(blood STATIC
     ${NB}/libsmacker/smacker.c
     ${REPO_ROOT}/src/game/frlayer.c
     ${REPO_ROOT}/src/game/frmenu.cpp
+    ${REPO_ROOT}/src/game/frwelcome.cpp
     ${REPO_ROOT}/src/game/driver_frank.c
     ${REPO_ROOT}/src/game/version.c)
 target_include_directories(blood PUBLIC

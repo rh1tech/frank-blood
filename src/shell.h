@@ -16,6 +16,16 @@ extern "C" {
 
 /* True while a shell screen is up (the game's palette is held back). */
 extern bool shell_active;
+/* The welcome in the game's own art (frwelcome.cpp), from when the game has
+ * loaded its palette, tiles and fonts to its first frame: the log's lines
+ * go to `redraw` (shell_art_lines) instead of the shell's font, and the
+ * game's palette is shown. */
+extern bool shell_art;
+void shell_game_art(void (*redraw)(void));
+/* Its end: the game's next frame takes the screen and the palette. */
+void shell_game_art_end(void);
+/* The log's last lines, oldest first; returns how many (at most max). */
+int shell_art_lines(const char **out, int max);
 
 void shell_welcome(void);
 /* An error screen: `title` in a red bar, `hint` in the footer. */

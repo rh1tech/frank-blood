@@ -435,6 +435,10 @@ static void fps_undraw(uint8_t *f) {
 }
 
 void showframe(void) {
+    /* frank-blood: the welcome in the game's art (frwelcome.cpp) stays up
+     * through the game's start-up: the frames it shows meanwhile (black,
+     * while it sets up its screen) are not shown */
+    if (shell_art) return;
     if (shell_active) shell_release(held ? held_rgb : NULL);   /* the first game frame */
     frank_frame_shown((const uint8_t *)frameplace);
     const bool fps = fps_draw((uint8_t *)frameplace);
@@ -457,13 +461,14 @@ void showframe(void) {
 
 int setpalette(int start, int num, unsigned char *dapal) {
     uint8_t rgb[256 * 3];
-    uint8_t *out = shell_active ? held_rgb : rgb;
+    const bool hold = shell_active;   /* the welcome's palette stays until the game's first frame */
+    uint8_t *out = hold ? held_rgb : rgb;
     for (int i = 0; i < 256; i++) {
         out[i * 3 + 0] = curpalettefaded[i].r;
         out[i * 3 + 1] = curpalettefaded[i].g;
         out[i * 3 + 2] = curpalettefaded[i].b;
     }
-    if (shell_active) held = true;   /* applied when the shell lets go */
+    if (hold) held = true;   /* applied when the shell lets go */
     else display_set_palette(rgb, 0, 256);   /* the settings window too: it draws in the game's palette */
     /* frank-duke: the fps counter's colours */
     int bw = -1, bb = 1 << 30;
