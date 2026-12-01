@@ -4,38 +4,67 @@ The bench is frank-amiga's: see `/Volumes/1TB/Repositories/frank-amiga/DEV.md`
 for the probes, consoles, captures and debugging. Bench facts are in
 `tools/bench.conf`. This file covers what is specific to the game.
 
-## Memory map (master)
+## frank-sdk
+
+Since 2026-12-01 the board code is frank-sdk's (the `frank-sdk` submodule),
+as frank-duke3d's: its constructor sets the clocks, the flash timing and
+PSRAM up and zeroes `.psram_bss` before `main` (the old `frank_preinit`);
+its console protocol (`~BOOT~`, `~RST~`, `~C cmd~`), recovery and watchdog
+(fed by `frank_service` and every file read); its video (`display.c`: the
+row callback returns the SRAM frame buffers' rows), sound (`driver_frank.c`:
+one output at a time, switched on core 0; MultiVoc and the OPL mixed on core
+1 in short steps, for VGA over HSTX), microSD and input (`frlayer.c`: keys,
+the mouse, the pad as SDL's game controller for jfmact). The heap is
+frank-sdk's dlmalloc, all in PSRAM (`FRANK_SRAM_SMALL=0`): `main.c`'s
+`frank_heap_free()` (the largest block, found by halving) replaces
+`mallinfo` in `blood.cpp`'s PreloadCache, and `resource.cpp` prints
+frank-sdk's heap report when an allocation fails. frank-duke3d's `DEV.md`
+has the details of each.
+
+## Memory map
 
 | Where | What |
 |---|---|
-| SRAM (512 KB) | two 320x200 frame buffers (`display.c`); the renderer (`engine.c`, `a-c.c`); core 1's audio code (MultiVoc, MIDI, AL_MIDI, emu8950); hot game code (`actor`, `sectorfx`, `gameutil`, `seq`, `fx`); libc `mem*`; a few per-tick arrays (`.sram_hot`); the 16 KB NORMAL shade table; core 0's 32 KB stack at 0x20078000. About 15 KB stays free. |
-| PSRAM (8 MB, 0x11000000) | the game's zero-initialised data (`.psram_bss`, ~2.5 MB), then the heap: tile cache 2.5 MB (`tile.cpp`), sound arena 1.25 MB (`sound_arena.c`), resources. The last 64 KB is `tools/sd_put.sh`'s staging area. |
+| SRAM (512 KB) | two 320x200 frame buffers (`display.c`); the renderer (`engine.c`, `a-c.c`); core 1's audio code (MultiVoc, MIDI, AL_MIDI, emu8950); hot game code (`actor`, `sectorfx`, `gameutil`, `seq`, `fx`); libc `mem*`; a few per-tick arrays (`.sram_hot`); the 16 KB NORMAL shade table (`main.c`'s pool, `frank_sram_alloc`); frank-sdk's sound ring and video lines; core 0's 32 KB stack at 0x20078000, core 1's 3 KB. About 40 KB stays free on the M2 (HDMI). |
+| PSRAM (8 MB, 0x11000000) | the game's zero-initialised data (`.psram_bss`, ~2.5 MB), then frank-sdk's heap: tile cache 2.5 MB (`tile.cpp`), sound arena 1.5 MB (`sound_arena.c`), resources. |
 
-All of this is set in `master/memmap_blood.ld`.
+All of this is set in `memmap_blood.ld` (frank-sdk's symbols).
 
 ## Cores
 
-- **Core 0:** the game.
-- **Core 1:** the HSTX scanout interrupts. In its idle loop it mixes the effects (MultiVoc) and renders the music (emu8950) at 49,716 Hz into the I2S ring. Interrupts on core 1 must never wait for flash.
+- **Core 0:** the game, the input, the I2S interrupt.
+- **Core 1:** the scanout's interrupts (frank-sdk's). In `frank_video_run`'s idle loop it mixes the effects (MultiVoc) and renders the music (emu8950) at 49,716 Hz into frank-sdk's ring (I2S as it is, HDMI stepped to 44.1 kHz), and the boot shell's drips once a frame.
 
 ## Boards
 
-Choose with `FRANK_BOARD`. Both boards share the pins: HDMI 12-19, I2S 9-11, SD SPI0 4-7, UART0 0/1.
+frank-idtech1's set (`CMakeLists.txt`, `tools/release_matrix.sh`), as
+frank-duke3d: `M1`, `M2` (the default), `NA`, `NB`, `FZ`, `FN`, `Z0`, `PC`,
+`TW`, `AF`, `OL`; HDMI on each, VGA on M1, M2 and PC, composite on M2;
+overclocked (`BLOOD_OVERCLOCK`, 504 MHz) or not. The bench's M2 has its
+probe (UART0 and SWD) in `bench.conf`'s `MASTER_PROBE`; the bench build is
+`./build.sh M2 -DFRANK_CONSOLE=uart` (`build/m2-uart`, `tools/flash.sh`'s
+default). Run on hardware: M2 with HDMI.
 
-| `FRANK_BOARD` | board | PSRAM |
-|---|---|---|
-| `CORE2` | FRANK Core 2 master, RP2350B | 126 MHz, derived read delay |
-| `M2` | Murmulator / FRANK M2 | 168 MHz, read delay 6 (from frank-quake2) |
+## The settings menu (F12)
 
-The PSRAM chip select is detected at run time from the package: GPIO 47 on an RP2350B, GPIO 8 on an RP2350A. The bench's M2 has an A.
-
-The bench has one probe, the official Debug Probe in `bench.conf`'s `MASTER_PROBE`. It is now on the M2; `tools/flash.sh master ...` flashes whatever board it is on.
+`src/game/frmenu.cpp` (the window, in the game library: the game's art and
+settings) and `src/settings.c` (the board's settings, `frank.cfg`, the
+keys), as frank-duke3d's `frmenu.c`, drawn with Blood's pieces: the title
+plate 2038 with the big font (1), the rows in the options menus' font (3),
+the selected row's shade pulsing as the game's (`32 - clock & 63`), the
+slider 2204/2028, the BDRIP animation (a `CGameMenuItemQAV` of our own,
+played on the window's clock with `totalclock` put back after each frame),
+the game picture darkened through `palookup[0]`. While it is open the
+palette is `baseDAC` (the game's with the gamma, without a hit's tint or a
+fade); `curDAC` comes back on closing (`baseDAC` after a gamma change). The
+game's settings are set as the game's own menu setters set them, and saved
+with `CONFIG_WriteSetup(0)`.
 
 ## Pitfalls found the hard way
 
 - **PSRAM after another firmware:** the chip keeps QPI mode across a reset that does not cycle power. `psram_init` therefore first exits QPI and resets the chip (`psram_reset_to_spi`), and every software restart (`frank_reboot`) does the same. A chip left in QPI garbles the boot ROM's flash probe, which caused the "stuck in the boot ROM after a soft reset" hangs.
 
-- **Per-core preinit:** SDK 2.2 runs plain `.preinit_array` entries on core 1 too, so `frank_preinit` returns early on core 1.
+- **Per-core preinit:** SDK 2.2 runs plain `.preinit_array` entries on core 1 too (frank-sdk's constructor handles it now).
 - **Locks:** the mixer's spinlocks must not mask interrupts (`spin_lock_unsafe_*`), or the scanout dies.
 - **Flash speed:** flash runs at 100.8 MHz (/5) with QMI RXDELAY 3. Delays 2-4 read correctly; 1 does not. The old divisor-based rule (6) fails, and it also broke booting after a *soft* reset, because the timing survives the reset while clk_sys drops back. Check any change with `flashcrc` and with a SWD `reset run` boot.
 - **SD speed:** the SD card runs at 31.5 MHz SPI (CRC-checked with `sdcrc`).

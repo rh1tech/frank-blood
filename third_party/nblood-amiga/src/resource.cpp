@@ -727,6 +727,10 @@ bool Resource::IsSample(DICTNODE *h)
 }
 #endif
 
+#ifdef FRANK_BOARD
+extern "C" void frank_heap_report(void);   /* frank-sdk */
+#endif
+
 void *Resource::Alloc(int nSize)
 {
 #ifdef USE_QHEAP
@@ -801,9 +805,8 @@ void *Resource::Alloc(int nSize)
     }
 #ifdef FRANK_BOARD
     {
-        struct mallinfo mi = mallinfo();
-        buildprintf("Resource::Alloc(%d): heap %d, used %d, free %d\n",
-                    nSize, (int)mi.arena, (int)mi.uordblks, (int)mi.fordblks);
+        buildprintf("Resource::Alloc(%d): no block that big\n", nSize);
+        frank_heap_report();
         frankResourceReport();
     }
     if (bNoThrow)

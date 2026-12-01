@@ -13,3 +13,6 @@ release/
 shots/
 *.wav
 *.zip
+__pycache__/
+*.pyc
+.vscode/

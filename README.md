@@ -1,9 +1,12 @@
 # frank-blood
 
-Blood, Monolith's 1997 shooter, running on a single RP2350. It plays on the
-[FRANK](https://rh1.tech/projects/frank) Core 2 (on its master chip) and on
-the [Murmulator](https://murmulator.ru) / FRANK M2, with HDMI video, sound
-effects and FM music, and the game data on a microSD card.
+Blood, Monolith's 1997 shooter, running on a single RP2350 with 8 MB of
+PSRAM, on every [frank-sdk](https://github.com/rh1tech/frank-sdk) board with a
+picture (the boards of [frank-idtech1](https://github.com/rh1tech/frank-idtech1)
+and [frank-duke3d](https://github.com/rh1tech/frank-duke3d)): HDMI, VGA or
+composite video, sound effects and FM music, and the game data on a microSD
+card. It runs on the FRANK M2 (HDMI); it ran on the FRANK Core 2 before
+frank-sdk; the other boards and outputs are built, not tried yet.
 
 ![Welcome screen](screenshots/welcome.png)
 ![In the game](screenshots/gameplay.png)
@@ -19,10 +22,15 @@ enough for a microcontroller with 520 KB of SRAM and 8 MB of PSRAM.
 - 320x200 8-bit software rendering, shown doubled on 640x480 at 60 Hz HDMI
 - the whole game on one chip: core 0 runs the game and the renderer, core 1
   the HDMI output, the sound mixer and the music
-- sound effects at 49.7 kHz on the board's I2S DAC
+- sound effects at 49.7 kHz on HDMI, the board's DAC (I2S), its codec's
+  headphone jack or speaker, PWM or a DAC HAT, whichever the board has,
+  switched in the settings while the game runs
 - music played the way the DOS game did on an Adlib: Apogee's FM driver and
   General MIDI timbre bank on an emulated OPL2
-- USB keyboard, mouse and gamepad on the board's USB host port
+- USB keyboard, mouse and gamepad on the board's USB host port (the gamepad
+  in the game's classic or modern layout); PS/2 and NES pads where the board
+  has the ports
+- the settings (F12) in the look of the game's own menus
 - a welcome screen at power-on, and clear error screens for a missing card,
   missing game data or a fatal game error
 - single player only
@@ -45,24 +53,28 @@ HDMI stays at 60 Hz either way. The M2 runs at about the same speed.
 
 ## Boards
 
-| | FRANK Core 2 | Murmulator / FRANK M2 |
+| Board | `FRANK_BOARD` | Video |
 |---|---|---|
-| Chip | RP2350B (the master) | RP2350A or RP2350B |
-| HDMI | GPIO 12-19 (HSTX) | GPIO 12-19 (HSTX) |
-| I2S DAC | data 9, BCLK 10, LRCK 11 | data 9, BCLK 10, LRCK 11 |
-| microSD (SPI0) | SCK 6, MOSI 7, MISO 4, CS 5 | SCK 6, MOSI 7, MISO 4, CS 5 |
-| PSRAM | 8 MB, CS 47, 126 MHz | 8 MB, CS 8 (A) or 47 (B), 168 MHz |
-| Debug UART | TX 0, RX 1 | TX 0, RX 1 |
+| Murmulator 2.0 / FRANK M2 | `M2` | HDMI, VGA (HSTX or PIO), composite |
+| Murmulator 1.x + Pico 2 | `M1` | HDMI, VGA (PIO) |
+| FRANK Next rev A, rev B (the master chip) | `NA`, `NB` | HDMI |
+| FRANK Z0 | `FZ` | HDMI |
+| FRANK Nano | `FN` | HDMI |
+| Waveshare RP2350-PiZero | `Z0` | HDMI |
+| Olimex PICO-PC + Pico 2 with PSRAM | `PC` | HDMI, VGA (HSTX or PIO) |
+| UKTailwind Pico Computer 3 | `TW` | HDMI |
+| Adafruit Fruit Jam | `AF` | HDMI |
+| Olimex RP2350pc | `OL` | HDMI |
 
-The firmware finds the PSRAM chip select by itself from the chip's package.
-The Core 2's second chip, the slave, is not used.
+The pins, clocks and PSRAM timing are frank-sdk's (`frank-sdk/boards`).
 
 ## Installing
 
-1. Take the firmware for your board from the release:
-   `core2_frank-blood_A_BB.uf2` (flash it to the Core 2's master chip) or
-   `m2_frank-blood_A_BB.uf2`. Hold BOOTSEL, plug the board in and copy the
-   file to the RP2350 drive, or use `picotool load -f FILE.uf2`.
+1. Take the firmware for your board and output from the release:
+   `<board>_frank-blood_<output>_<MHz>_A_BB.uf2` (`hdmi`, `vga`, `vgapio`
+   or `composite`; 504 MHz overclocked, 378 or 252 not). Hold BOOTSEL, plug
+   the board in and copy the file to the RP2350 drive, or use
+   `picotool load -f FILE.uf2`.
 2. Put the Blood 1.21 data (the "One Unit Whole Blood" release, also part of
    Blood: Fresh Supply) into `/blood` on a FAT32 or exFAT card:
 
@@ -109,25 +121,62 @@ An optional `/blood/frank.cfg` takes one `key=value` per line:
 
 The game's own settings and saves go to `/blood` as well.
 
+## Settings (F12)
+
+F12 (or a gamepad's Select+Start) opens the settings over the paused game,
+drawn in the look of the game's own menus (the title plate, the menu font,
+the blood dripping from the top):
+
+- **Sound**: the output (what the board has: HDMI, the I2S DAC, the codec's
+  headphones, speaker or both, PWM, a DAC HAT), it switches at once; the
+  board's volume; stereo, swapped or mono; the effects' and the music's
+  volumes; 3D audio
+- **Mouse**: mouse look, inverted look, the game's sensitivity, the board's
+  scale, the Y axis inverted
+- **Gamepad**: on or off, the game's classic or modern button layout, the
+  sticks' dead zone
+- **Game**: auto aim, always run, the weapon switch, the crosshair, the
+  messages, the level stats, other players' weapons
+- **Display**: gamma, the screen size, the detail, slope tilting, view
+  bobbing and swaying, vsync (60 fps, no tearing), an fps counter; on
+  composite the TV system (PAL or NTSC)
+- **Restart**
+
+On closing, what changed is saved: the game's settings to
+`/blood/nblood.cfg`, the board's to `/blood/frank.cfg`.
+
+![Settings](screenshots/settings.png)
+
 ## Building
 
-You need the Pico SDK 2.2, the Arm GNU toolchain, CMake and Ninja.
+You need the Pico SDK 2.2, the Arm GNU toolchain, CMake and Ninja, and
+frank-sdk (`git submodule update --init`).
 
 ```sh
-./build.sh                       # Core 2, into build/master
-cmake -S master -B build/m2 -G Ninja -DCMAKE_BUILD_TYPE=Release -DFRANK_BOARD=M2
-cmake --build build/m2           # M2
-tools/flash.sh master build/master/frank-blood-master.elf   # over SWD
-./release.sh [A.BB] [--publish]  # both UF2s into release/ (+ a GitHub release)
+./build.sh [BOARD] [options]      # a board of the table (M2 by default):
+                                  # build/<board>[-<options>]/<board>_frank-blood_<output>_<MHz>.uf2
+./build.sh M2 -DFRANK_VIDEO_OUT=vga [-DFRANK_VGA_BACKEND=pio]   # VGA (M1: pio only)
+./build.sh M2 -DFRANK_VIDEO_OUT=composite                       # composite (M2, 504 MHz)
+./build.sh M2 -DBLOOD_OVERCLOCK=OFF # 378 MHz instead of 504 (252 for PIO HDMI)
+./build.sh M2 -DFRANK_CONSOLE=uart  # bench: the console on the probe's UART (build/m2-uart)
+tools/flash.sh [build dir]  # "~BOOT~" on the console, then picotool (no button)
+tools/build_matrix.sh       # every release variant (tools/release_matrix.sh)
+./release.sh [A.BB] [--publish]   # all of them into release/ (+ a GitHub release)
 ```
 
 `version.txt` holds the version; `release.sh` asks for the next one and
-updates it. After cloning, run `tools/install-hooks.sh` once to set up this
-repository's git hooks.
+updates it. After cloning, run `tools/install-hooks.sh` once: the hooks
+(`.githooks`) refuse commits whose message or identity credits an AI tool,
+and AI-tool files and the game's data; CI runs the same check
+(`tools/check-attribution.sh`) on every push.
 
-The debug console is UART0 at 115200. It takes commands while the game
-runs: `help` lists them (frame rate, memory, sound, microSD checks, key
-presses and more). DEV.md covers the memory map, the benchmark, profiling
+The native USB port is the keyboard/mouse/gamepad host where it is the only
+one (M1, M2, PC: no console, the UART's pins are the PS/2 mouse's; NA, NB,
+TW, OL: the console on the UART); on Z0, FN, FZ and AF the console is the
+native port and the host PIO-USB. The console (115200 on a UART) takes
+commands while the game runs: `help` lists them (frame rate, memory, sound,
+the output, microSD checks, key presses and more), and frank-sdk's
+`~C cmd~` too. DEV.md covers the memory map, the benchmark, profiling
 and the Mac build of the game used as a reference.
 
 ## Credits
@@ -157,13 +206,10 @@ Libraries and drivers
   the OPL emulator; **Graham Sanderson**: its RP2040 version, from
   [rp2040-doom](https://github.com/kilograham/rp2040-doom)
 - **Raspberry Pi Ltd**: the [Pico SDK](https://github.com/raspberrypi/pico-sdk)
-  and the I2S PIO program from [pico-extras](https://github.com/raspberrypi/pico-extras)
-- **Ha Thach**: [TinyUSB](https://github.com/hathach/tinyusb)
-- **Ryan Wendland**: the Xbox controller driver, from [usb64](https://github.com/Ryzee119/usb64)
-- **ChaN**: [FatFs](http://elm-chan.org/fsw/ff/)
-- **Elehobica**: the microSD SPI driver, from [pico_fatfs](https://github.com/elehobica/pico_fatfs)
-- **fboldog**: the HDMI data island encoder, from
-  [rp2350-amiga](https://github.com/fboldog/rp2350-amiga)
+- [frank-sdk](https://github.com/rh1tech/frank-sdk): the board code (clocks,
+  PSRAM, the console, recovery, HDMI/VGA/composite and HDMI's sound, I2S,
+  PWM, the microSD, USB and PS/2 input); its own credits are in its README
+  and `docs/provenance.md`
 
 RP2350 port
 - **Mikhail Matveev** ([rh1.tech](https://rh1.tech), xtreme@rh1.tech): the
@@ -179,16 +225,16 @@ frank-blood is released under the GNU General Public License, version 2
 (see `LICENSE`). The Blood code from NBlood is GPL-2.0 only, which sets the
 licence of the whole.
 
-- The project's own code (`master/`, `common/`, `tools/`) is
+- The project's own code (`src/`, `tools/`, the build files) is
   Copyright (c) 2026 Mikhail Matveev ([rh1.tech](https://rh1.tech)),
   GPL-2.0-or-later.
 - The Build engine is covered by Ken Silverman's licence
   (`third_party/nblood-amiga/jfbuild/buildlic.txt`), which allows
   non-commercial use only.
+- frank-sdk is MIT (its third-party code keeps its own licences, listed in
+  its LICENSE).
 - The other parts keep the licences in their headers: GPL-2.0-or-later
-  (JFAudioLib, JFMACT, AL_MIDI), LGPL-2.1 (libsmacker), MIT (emu8950,
-  TinyUSB code, the usb64 driver), BSD (FatFs, the microSD driver, the Pico
-  SDK and its PIO programs) and MPL-2.0 (the HDMI data island encoder).
+  (JFAudioLib, JFMACT, AL_MIDI), LGPL-2.1 (libsmacker), MIT (emu8950).
 
 Blood and its data belong to their owners. Nothing from the game is
 included; you need your own copy.

@@ -35,7 +35,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 #include "blood.h"
 #ifdef FRANK_BOARD
 #include <malloc.h>
-extern "C" unsigned int frank_heap_unclaimed(void);
+extern "C" unsigned int frank_heap_free(void);   /* main.c: what malloc can still give (frank-sdk's heap) */
 extern "C" void frank_resource_purge_all(void);
 #endif
 #include "choke.h"
@@ -1120,7 +1120,7 @@ void PreloadCache(void)
                     cnt++;
                     continue;
                 }
-                if (pRAWNode && !pRAWNode->ptr && (int)mallinfo().fordblks + (int)frank_heap_unclaimed() < kFrankKeepFreeHeap)
+                if (pRAWNode && !pRAWNode->ptr && (int)frank_heap_free() < kFrankKeepFreeHeap)
                     break;
 #endif
                 if (pRAWNode && !pRAWNode->ptr) {
