@@ -55,24 +55,25 @@ HDMI stays at 60 Hz either way. The M2 runs at about the same speed.
 
 | Board | `FRANK_BOARD` | Video |
 |---|---|---|
-| Murmulator 2.0 / FRANK M2 | `M2` | HDMI, VGA (HSTX or PIO), composite |
-| Murmulator 1.x + Pico 2 | `M1` | HDMI, VGA (PIO) |
-| FRANK Next rev A, rev B (the master chip) | `NA`, `NB` | HDMI |
-| FRANK Z0 | `FZ` | HDMI |
-| FRANK Nano | `FN` | HDMI |
-| Waveshare RP2350-PiZero | `Z0` | HDMI |
-| Olimex PICO-PC + Pico 2 with PSRAM | `PC` | HDMI, VGA (HSTX or PIO) |
-| UKTailwind Pico Computer 3 | `TW` | HDMI |
-| Adafruit Fruit Jam | `AF` | HDMI |
-| Olimex RP2350pc | `OL` | HDMI |
+| Murmulator 2.0 / FRANK M2 | `M2` | HDMI, DVI, VGA (HSTX or PIO), composite |
+| Murmulator 1.x + Pico 2 | `M1` | HDMI, DVI, VGA (PIO) |
+| FRANK Next rev A, rev B (the master chip) | `NA`, `NB` | HDMI, DVI |
+| FRANK Z0 | `FZ` | HDMI, DVI |
+| FRANK Nano | `FN` | HDMI, DVI |
+| Waveshare RP2350-PiZero | `Z0` | HDMI, DVI |
+| Olimex PICO-PC + Pico 2 with PSRAM | `PC` | HDMI, DVI, VGA (HSTX or PIO) |
+| UKTailwind Pico Computer 3 | `TW` | HDMI, DVI |
+| Adafruit Fruit Jam | `AF` | HDMI, DVI |
+| Olimex RP2350pc | `OL` | HDMI, DVI |
 
 The pins, clocks and PSRAM timing are frank-sdk's (`frank-sdk/boards`).
 
 ## Installing
 
 1. Take the firmware for your board and output from the release:
-   `<board>_frank-blood_<output>_<MHz>_A_BB.uf2` (`hdmi`, `vga`, `vgapio`
-   or `composite`; 504 MHz overclocked, 378 or 252 not). Hold BOOTSEL, plug
+   `<board>_frank-blood_<output>_<MHz>_A_BB.uf2` (`hdmi`, `dvi`, `vga`,
+   `vgapio` or `composite`; 504 MHz overclocked, the UKTailwind 378; 378
+   or 252 not). Hold BOOTSEL, plug
    the board in and copy the file to the RP2350 drive, or use
    `picotool load -f FILE.uf2`.
 2. Put the Blood 1.21 data (the "One Unit Whole Blood" release, also part of
@@ -156,8 +157,10 @@ frank-sdk (`git submodule update --init`).
 ./build.sh [BOARD] [options]      # a board of the table (M2 by default):
                                   # build/<board>[-<options>]/<board>_frank-blood_<output>_<MHz>.uf2
 ./build.sh M2 -DFRANK_VIDEO_OUT=vga [-DFRANK_VGA_BACKEND=pio]   # VGA (M1: pio only)
+./build.sh M2 -DFRANK_HDMI_BACKEND=murm   # plain DVI for older DVI monitors (no HDMI sound)
 ./build.sh M2 -DFRANK_VIDEO_OUT=composite                       # composite (M2, 504 MHz)
-./build.sh M2 -DBLOOD_OVERCLOCK=OFF # 378 MHz instead of 504 (252 for PIO HDMI)
+./build.sh M2 -DBLOOD_OVERCLOCK=OFF # 378 MHz instead of 504 (252 for PIO HDMI, DVI)
+./build.sh Z0 -DFRANK_HDMI_BACKEND=murm -DBLOOD_MHZ=378   # another clock: 252, 378 or 504
 ./build.sh M2 -DFRANK_CONSOLE=uart  # bench: the console on the probe's UART (build/m2-uart)
 tools/flash.sh [build dir]  # "~BOOT~" on the console, then picotool (no button)
 tools/build_matrix.sh       # every release variant (tools/release_matrix.sh)
