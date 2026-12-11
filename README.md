@@ -128,7 +128,9 @@ F12 (or a gamepad's Select+Start) opens the settings over the paused game,
 drawn in the look of the game's own menus (the title plate, the menu font,
 the blood dripping from the top):
 
-- **Sound**: the output (what the board has: HDMI, the I2S DAC, the codec's
+- **Sound**: the output (the board's DAC by default: the picture is plain
+  DVI, which every monitor shows, until the sound goes to HDMI; Del held at
+  power-on brings DVI back and the sound off HDMI; what the board has: HDMI, the I2S DAC, the codec's
   headphones, speaker or both, PWM, a DAC HAT), it switches at once; the
   board's volume; stereo, swapped or mono; the effects' and the music's
   volumes; 3D audio
