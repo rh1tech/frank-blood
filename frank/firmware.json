@@ -1,0 +1,83 @@
+{
+  "$schema": "https://raw.githubusercontent.com/rh1tech/frank-firmware/main/schema/firmware.schema.json",
+  "schema": 1,
+  "slug": "frank-blood",
+  "name": "frank-blood",
+  "category": "game",
+  "authors": [
+    "Mikhail Matveev",
+    "NBlood"
+  ],
+  "psram": "required",
+  "audio": [
+    "I2S"
+  ],
+  "text": {
+    "en": {
+      "excerpt": "Blood. Monolith's 1997 shooter with its music and full sound.",
+      "summary": "Blood. Monolith's 1997 shooter with its music and full sound. You need the original game files.",
+      "highlights": [
+        "The full game from your own data on the microSD card.",
+        "HDMI, VGA or composite TV, on every board frank-sdk drives.",
+        "Settings menu for display, sound and controls."
+      ]
+    },
+    "ru": {
+      "excerpt": "Blood. Шутер Monolith 1997 года с музыкой и всеми звуками.",
+      "summary": "Blood. Шутер Monolith 1997 года с музыкой и всеми звуками. Нужны файлы оригинальной игры.",
+      "highlights": [
+        "Полная игра с ваших данных на карте microSD.",
+        "HDMI, VGA или композитный выход на любой плате frank-sdk.",
+        "Меню настроек изображения, звука и управления."
+      ]
+    },
+    "uk": {
+      "excerpt": "Blood. Шутер Monolith 1997 року з музикою та всіма звуками.",
+      "summary": "Blood. Шутер Monolith 1997 року з музикою та всіма звуками. Потрібні файли оригінальної гри.",
+      "highlights": [
+        "Повна гра з ваших даних на картці microSD.",
+        "HDMI, VGA або композитний вихід на будь-якій платі frank-sdk.",
+        "Меню налаштувань зображення, звуку й керування."
+      ]
+    },
+    "be": {
+      "excerpt": "Blood. Шутар Monolith 1997 года з музыкай і ўсімі гукамі.",
+      "summary": "Blood. Шутар Monolith 1997 года з музыкай і ўсімі гукамі. Патрэбны файлы арыгінальнай гульні.",
+      "highlights": [
+        "Поўная гульня з вашых даных на картцы microSD.",
+        "HDMI, VGA або кампазітны выхад на любой плаце frank-sdk.",
+        "Меню наладаў выявы, гуку і кіравання."
+      ]
+    },
+    "de": {
+      "excerpt": "Blood. Der Shooter von Monolith aus dem Jahr 1997, mit Musik und allen Geräuschen.",
+      "summary": "Blood. Der Shooter von Monolith aus dem Jahr 1997, mit Musik und allen Geräuschen. Du brauchst die originalen Spieldateien.",
+      "highlights": [
+        "Das ganze Spiel aus Ihren eigenen Daten auf der microSD-Karte.",
+        "HDMI, VGA oder Composite-TV auf jeder Platine, die frank-sdk unterstützt.",
+        "Einstellungsmenü für Bild, Ton und Steuerung."
+      ]
+    }
+  },
+  "screenshots": [
+    "screens/bench1.png",
+    "screens/bench2.png",
+    "screens/bench3.png",
+    "screens/screen2.png"
+  ],
+  "entries": [
+    {
+      "id": "blood",
+      "title": "Blood",
+      "description": "Blood, Monolith's 1997 Build-engine shooter, on NBlood with OPL2 FM music. Single player; needs your own Blood 1.21 data in /blood.",
+      "controls": "USB keyboard, mouse or gamepad. Standard Blood keys.",
+      "cover": "cover.png",
+      "coverCredit": {
+        "source": "[File:Blood_logo.jpg](https://en.wikipedia.org/wiki/File:Blood_logo.jpg)",
+        "author": "Monolith Productions / GT Interactive",
+        "licence": "box art, copyright Monolith Productions / GT Interactive, used for identification",
+        "notes": "Wikipedia infobox cover (hand print on black), 267x373; padded with black to 2:3 so the BLOOD text is not cropped; image mode"
+      }
+    }
+  ]
+}
