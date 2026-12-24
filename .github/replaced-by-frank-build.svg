@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 270" role="img" aria-label="frank-blood has been replaced by frank-build">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1c2230"/><stop offset="1" stop-color="#2c3547"/></linearGradient>
+    <pattern id="p" width="48" height="24" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)"><rect width="48" height="24" fill="#ffb224"/><rect width="24" height="24" fill="#1c2230"/></pattern>
+    <clipPath id="c"><rect width="1200" height="270" rx="18"/></clipPath>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="1200" height="270" fill="url(#g)"/>
+    <rect width="1200" height="18" fill="url(#p)"/>
+    <text x="56" y="82" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="26" font-weight="700" letter-spacing="3" fill="#ffb224">THIS REPOSITORY IS ARCHIVED</text>
+    <text x="56" y="152" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="58" font-weight="800" fill="#ffffff">Replaced by frank-build</text>
+    <text x="56" y="214" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif" font-size="27" fill="#c9d1e0">Duke Nukem 3D, NAM, Shadow Warrior, Blood and Redneck Rampage in one firmware</text>
+    <circle cx="1100" cy="112" r="52" fill="#ffb224"/>
+    <path d="M1076 112h44M1102 92l20 20-20 20" fill="none" stroke="#1c2230" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
